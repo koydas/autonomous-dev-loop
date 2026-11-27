@@ -42,6 +42,12 @@ export function requireEnv(name) {
 export const PROVIDERS = ['groq', 'anthropic'];
 export const DEFAULT_PROVIDER = 'groq';
 
+// ADR-0066: a local OpenAI-compatible server, outside PROVIDERS on purpose. It is never detected from a key, never a
+// fallback and never falls back: only an explicit AI_PROVIDER(_<STAGE>)=local with LOCAL_API_URL set selects it.
+export const LOCAL_PROVIDER = 'local';
+export const LOCAL_CONTEXT_WINDOW_DEFAULT = 32768;
+const LOCAL_MAX_TOKENS_DEFAULT = 4096;
+
 const PROVIDER_KEY_ENV = { groq: 'GROQ_API_KEY', anthropic: 'ANTHROPIC_API_KEY' };
 const hasKey = (provider) => Boolean(process.env[PROVIDER_KEY_ENV[provider]]?.trim());
 
@@ -58,6 +64,11 @@ function warnConfigOnce(message, meta) {
 function resolveProvider(name, raw, otherwise) {
   const otherThan = (p) => PROVIDERS.find(x => x !== p);
   const explicit = raw.toLowerCase();
+  // Opt-in only, and loud: a local run silently served by a cloud provider would be published as the local model's.
+  if (explicit === LOCAL_PROVIDER) {
+    if (!process.env.LOCAL_API_URL?.trim()) throw new Error(`${name}=local needs LOCAL_API_URL (the chat completions URL of the local server)`);
+    return LOCAL_PROVIDER;
+  }
   if (!PROVIDERS.includes(explicit)) {
     const provider = otherwise();
     warnConfigOnce(`${name} "${raw}" is not ${PROVIDERS.join(' or ')}: using ${provider}`, { variable: name, ai_provider: raw, provider });
@@ -103,7 +114,9 @@ export function reviewMaxDiffChars(provider, defaults = GROQ_MODEL_DEFAULTS) {
 
 // The provider that is not the stage's primary one, when its API key is set; null otherwise (no fallback).
 export function detectFallbackProvider(stage) {
-  const fallback = PROVIDERS.find(p => p !== detectProvider(stage));
+  const primary = detectProvider(stage);
+  if (primary === LOCAL_PROVIDER) return null;
+  const fallback = PROVIDERS.find(p => p !== primary);
   return process.env[PROVIDER_KEY_ENV[fallback]]?.trim() ? fallback : null;
 }
 
@@ -113,6 +126,7 @@ export function loadLLMConfig(stage = 'generation') {
 
 // Config for one provider, independent of AI_PROVIDER(_<STAGE>): the fallback call needs its own key, model and budgets.
 export function loadProviderConfig(provider, stage = 'generation') {
+  if (provider === LOCAL_PROVIDER) return loadLocalConfig(stage);
   if (!PROVIDERS.includes(provider)) {
     throw new Error(`Unknown provider "${provider}" (must be ${PROVIDERS.join(' or ')})`);
   }
@@ -206,6 +220,53 @@ export function loadProviderConfig(provider, stage = 'generation') {
   }
 
   return { provider, apiKey, model, apiUrl, temperature, maxTokens, maxInputTokens, diffRatio, feedbackRatio, reasoningEffort };
+}
+
+const positiveInt = (raw, what) => {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return undefined;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n <= 0) throw new Error(`Invalid ${what}: ${raw} (must be a positive integer)`);
+  return n;
+};
+
+// ADR-0066. Model: LOCAL_MODEL over local_<stage> over local_model (config/models.yaml); no default, a local model is a
+// choice. The Groq budgets (8K TPM) do not apply: local_<stage>_max_input_tokens is optional, and the context window
+// (LOCAL_CONTEXT_WINDOW, local_context_window) bounds the auto-fix budget instead. Ratios are the stage's own keys.
+function loadLocalConfig(stage) {
+  const d = GROQ_MODEL_DEFAULTS;
+  const model = (process.env.LOCAL_MODEL || d[`local_${stage}`] || d.local_model || '').trim();
+  if (!model) throw new Error(`local provider: no model for stage "${stage}" (set LOCAL_MODEL or local_${stage} in config/models.yaml)`);
+  const apiUrl = process.env.LOCAL_API_URL?.trim();
+  if (!apiUrl) throw new Error('local provider: LOCAL_API_URL is not set');
+  const apiKey = process.env.LOCAL_API_KEY?.trim() || undefined;
+
+  const rawTemp = process.env.LOCAL_TEMPERATURE ?? d[`local_${stage}_temperature`] ?? d[`${stage}_temperature`];
+  let temperature;
+  if (rawTemp !== undefined && String(rawTemp).trim() !== '') {
+    temperature = Number(rawTemp);
+    if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new Error(`Invalid local temperature for stage "${stage}": ${rawTemp} (must be a number between 0 and 2)`);
+  }
+  const maxTokens = positiveInt(d[`local_${stage}_max_tokens`], `local_${stage}_max_tokens`) ?? LOCAL_MAX_TOKENS_DEFAULT;
+  const maxInputTokens = positiveInt(d[`local_${stage}_max_input_tokens`], `local_${stage}_max_input_tokens`);
+  const contextWindow = positiveInt(process.env.LOCAL_CONTEXT_WINDOW ?? d.local_context_window, 'local context window') ?? LOCAL_CONTEXT_WINDOW_DEFAULT;
+
+  const ratio = (key) => {
+    const raw = d[`${stage}_${key}`] ?? d[key];
+    if (raw === undefined) return undefined;
+    const v = parseFloat(raw);
+    if (isNaN(v) || v <= 0 || v >= 1) throw new Error(`Invalid ${key} for stage "${stage}": ${raw} (must be a number between 0 and 1 exclusive)`);
+    return v;
+  };
+  const diffRatio = ratio('diff_ratio');
+  const feedbackRatio = ratio('feedback_ratio');
+  if (diffRatio !== undefined && feedbackRatio !== undefined && diffRatio + feedbackRatio >= 1) {
+    throw new Error(`Invalid ratio config for stage "${stage}": diff_ratio (${diffRatio}) + feedback_ratio (${feedbackRatio}) must sum to less than 1.0`);
+  }
+  // Sent as is (e.g. `none` switches Qwen3 thinking off on Ollama); `off` or empty sends nothing.
+  const rawEffort = (process.env.LOCAL_REASONING_EFFORT ?? d[`local_${stage}_reasoning_effort`] ?? '').trim().toLowerCase();
+  const reasoningEffort = rawEffort && rawEffort !== 'off' ? rawEffort : undefined;
+
+  return { provider: LOCAL_PROVIDER, apiKey, model, apiUrl, temperature, maxTokens, maxInputTokens, contextWindow, diffRatio, feedbackRatio, reasoningEffort };
 }
 
 export function loadConfigFromEnv() {

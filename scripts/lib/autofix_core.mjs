@@ -47,10 +47,11 @@ export function resolveBudgetRatios({ diffRatio, feedbackRatio }) {
 /**
  * The input budget of a request and its split between the diff, the feedback and the files. The context window of a
  * model missing from MODEL_CONTEXT_WINDOW is 32,768 on Groq and 200,000 otherwise; `maxInputTokens` (config) can only
- * lower the budget. The ratios are already resolved by the caller.
+ * lower the budget. The ratios are already resolved by the caller. A `local` provider uses `localContextWindow` (ADR-0066).
  */
-export function fitAutofixBudget({ provider, model, systemTokens, userWrapperTokens, maxOutputBudget, maxInputTokens, diffRatio, feedbackRatio }) {
-  const contextWindow = MODEL_CONTEXT_WINDOW[model] ?? (provider === 'groq' ? 32768 : 200000);
+export function fitAutofixBudget({ provider, model, systemTokens, userWrapperTokens, maxOutputBudget, maxInputTokens, diffRatio, feedbackRatio, localContextWindow = 32768 }) {
+  // ADR-0066: a local model's window is the server's, configured, never looked up by name.
+  const contextWindow = provider === 'local' ? localContextWindow : MODEL_CONTEXT_WINDOW[model] ?? (provider === 'groq' ? 32768 : 200000);
   const contextWindowBudget = Math.max(0, contextWindow - TOKEN_SAFETY_MARGIN - systemTokens - maxOutputBudget);
   const rawInputBudget = maxInputTokens != null ? Math.min(contextWindowBudget, maxInputTokens) : contextWindowBudget;
   const inputBudget = Math.max(0, rawInputBudget - userWrapperTokens);

@@ -64,7 +64,7 @@ async function cleanupCheckpointFiles(checkpointRunId) {
 const githubToken = requireEnv('GITHUB_TOKEN');
 const repository = requireEnv('GITHUB_REPOSITORY');
 const eventPath = requireEnv('GITHUB_EVENT_PATH');
-const { provider: llmProvider, apiKey: llmApiKey, model, apiUrl, temperature: llmTemperature, maxTokens: llmMaxTokens, maxInputTokens: cfgMaxInputTokens, diffRatio: cfgDiffRatio, feedbackRatio: cfgFeedbackRatio, reasoningEffort } = loadLLMConfig('autofix');
+const { provider: llmProvider, apiKey: llmApiKey, model, apiUrl, temperature: llmTemperature, maxTokens: llmMaxTokens, maxInputTokens: cfgMaxInputTokens, diffRatio: cfgDiffRatio, feedbackRatio: cfgFeedbackRatio, reasoningEffort, contextWindow: localContextWindow } = loadLLMConfig('autofix');
 const baseSystemPrompt = loadPrompt('auto-fix-system');
 const userPromptTemplate = loadPrompt('auto-fix-user');
 
@@ -316,7 +316,7 @@ const systemPrompt = baseSystemPrompt + lessonsContext;
 const systemTokens = estimateTokens(systemPrompt);
 const userWrapperTokens = estimateTokens(userPromptTemplate.replace(/\{\{[^}]+\}\}/g, ''));
 const maxOutputBudget = llmMaxTokens ?? 4096;
-const budgets = fitAutofixBudget({ provider: llmProvider, model, systemTokens, userWrapperTokens, maxOutputBudget, maxInputTokens: cfgMaxInputTokens, diffRatio: effectiveDiffRatio, feedbackRatio: effectiveFeedbackRatio });
+const budgets = fitAutofixBudget({ provider: llmProvider, model, systemTokens, userWrapperTokens, maxOutputBudget, maxInputTokens: cfgMaxInputTokens, diffRatio: effectiveDiffRatio, feedbackRatio: effectiveFeedbackRatio, localContextWindow });
 const { inputBudget, diffBudget, feedbackBudget, fileBudget } = budgets;
 
 const diffRes = await ghFetch(`/repos/${owner}/${repo}/pulls/${prNumber}`, {
