@@ -99,3 +99,19 @@ test('collector reads only the required data and correlates an overlapping commi
   await assert.rejects(() => collectPostMerge({ ...input, fetchImpl: async () => Response.json({}) }), /malformed/);
   await assert.rejects(() => collectPostMerge({ ...input, fetchImpl: async () => Response.json(Array(100).fill({})) }), /truncated/);
 });
+
+test('recognizes Git’s mainline merge-revert trailer, not the parent SHA or a loose mention', () => {
+  const parent = 'c'.repeat(40);
+  const trailer = (target, newline = '\n') =>
+    `Revert "Merge branch"\n\nThis reverts commit ${target}, reversing${newline}changes made to ${parent}.`;
+  for (const newline of ['\n', '\r\n']) {
+    const result = scan({ defaultBranchCommits: [commit(trailer(merge, newline), 2, [])] });
+    assert.equal(result.records[0]?.reason, 'revert');
+    assert.equal(result.buckets[0].candidates, 1);
+  }
+  for (const text of [trailer(head), trailer(merge).split('\nchanges')[0], `Message mentions This reverts commit ${merge}.`]) {
+    const result = scan({ defaultBranchCommits: [commit(text, 2, [])] });
+    assert.equal(result.records.length, 0);
+    assert.equal(result.buckets[0].candidates, 0);
+  }
+});

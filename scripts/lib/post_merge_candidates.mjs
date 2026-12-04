@@ -2,6 +2,8 @@ import { ADVERSARIAL_AXES } from './adversarial_review.mjs';
 
 export const MIN_SAMPLE = 10;
 const DAY = 86400000;
+// git revert -m adds a second line identifying the mainline parent.
+const REVERT_TRAILER = /^This reverts commit ([0-9a-f]{40})(?:\.|, reversing\r?\nchanges made to [0-9a-f]{40}\.)?[ \t]*\r?$/m;
 const axes = new Set(ADVERSARIAL_AXES.map(({ id }) => id));
 const sha = (s) => typeof s === 'string' && /^[0-9a-f]{40}$/.test(s);
 const time = (v) => typeof v === 'number' ? v : Date.parse(v);
@@ -50,7 +52,7 @@ export function findEscapes({ mergedPrs = [], defaultBranchCommits = [], issues 
   if (!Number.isFinite(end)) throw new Error('A valid observation time is required');
   const window = escapeWindow(windowDays) * DAY;
   const index = reviewIndex(runs);
-  const commits = defaultBranchCommits.map((c) => ({ ...c, at: time(c.date), refs: references(c.message, repository), revert: /^This reverts commit ([0-9a-f]{40})\.?\s*$/m.exec(c.message ?? '')?.[1] }));
+  const commits = defaultBranchCommits.map((c) => ({ ...c, at: time(c.date), refs: references(c.message, repository), revert: REVERT_TRAILER.exec(c.message ?? '')?.[1] }));
   const prs = mergedPrs.map((p) => ({ ...p, at: time(p.mergedAt), refs: references(p.text, repository) }));
   const bugs = issues.filter((i) => i.labels?.includes('bug')).map((i) => ({ at: time(i.createdAt), refs: references(i.text, repository) }));
   const records = [], buckets = new Map(), pairs = new Map();
