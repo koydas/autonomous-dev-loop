@@ -708,3 +708,7 @@ Returns an object with:
 - **`finalize(outcome)`** — Writes `completed_at` and `outcome` to the trace root. Returns a Promise. Should be `await`ed before process exit.
 
 All three methods are safe to call from any context — they catch their own errors and emit a `warn`-level log on failure rather than throwing.
+
+### Post-merge candidate observation
+
+The dashboard reads redacted `review.verdict` events and matches `meta.prNumber` and the run's `head_sha` against the GitHub PR head. Both publishing workflows read public GitHub PR, commit, and issue metadata without credentials. Raw titles, bodies and commit messages are used only to match references in memory and never enter Pages output. Ineligible merges, still-open observation windows and merges with missing changed-path evidence are excluded from the rate and reported separately. The overall rate and every model/axis rate require at least 10 eligible merges with complete windows. An unavailable GitHub source is not reported as zero.

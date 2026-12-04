@@ -71,3 +71,4 @@ Architecture Decision Records (ADR) for the MVP Issue → AI → PR automation.
 - [ADR-0065: The adversarial protocol gates on verified coverage of the four axes, not on a count of named risks](./0065-adversarial-protocol-by-coverage.md)
 - [ADR-0066: An approval must address the documents that mention what the diff changes (shadow first, then gate)](./0066-approval-must-address-mentioning-documents.md)
 - [ADR-0067: An issue waiting on a declared external precondition is BLOCKED, not INVALID](./0067-blocked-issue-verdict.md)
+- [ADR-0068: Observe post-merge review candidates](./0068-observe-post-merge-candidates.md)

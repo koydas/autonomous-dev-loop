@@ -82,6 +82,8 @@ jobs:
       # A 404 on the deployed scorecard aborts (never a site without its eval history) unless init_site.
       - name: Build the dashboard
         env:
+          POST_MERGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ESCAPE_WINDOW_DAYS: ${{ vars.ESCAPE_WINDOW_DAYS }}
           SITE_URL: ${{ steps.pages.outputs.base_url }}
           SITE_DIR: ${{ runner.temp }}/eval-site
           PIPELINE_DIR: ${{ github.workspace }}/.metrics
