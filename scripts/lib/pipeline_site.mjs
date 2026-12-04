@@ -10,6 +10,7 @@ import { OVERVIEW_STYLE, overviewTrends, waitingPanel } from './console_overview
 import { TOKEN_SERIES } from './pipeline_health.mjs';
 import { pipelineOverview, executionBrowser, workItemBrowser, flowSteps, DASHBOARD_STYLE } from './dashboard_ui.mjs';
 import { consoleContext, diagnosticsBody, leversBody, journeyPanel, keyEvents, runSteps, itemTitle, itemUrl, pill, CONSOLE_STYLE, TABS_SCRIPT } from './console_views.mjs';
+import { MIN_SAMPLE } from './post_merge_candidates.mjs';
 import { workItemJourney, attemptOf } from './pipeline_journey.mjs';
 import { callCost, sumCosts, formatUsd, costAmount, meanAmount, costLine, costBasis, pipelineStage } from './llm_cost.mjs';
 
@@ -592,13 +593,28 @@ ${nav('', model.months)}
 ${sections || emptyCard('No LLM call or eval run recorded yet.')}`, 1);
 }
 
+function postMergePanel(data) {
+  if (!data || data.unavailable) return '<section><h2>Post-merge candidate rate</h2><p>Observation unavailable; no rate calculated.</p></section>';
+  const buckets = data.buckets.length ? data.buckets : [{ kind: 'overall', key: 'All', eligible: 0, candidates: 0 }];
+  const rows = buckets.map(({ kind, key, eligible, candidates }) => {
+    const value = eligible < MIN_SAMPLE ? 'insufficient data' : `${(100 * candidates / eligible).toFixed(1)}%`;
+    return `<li>${escapeHtml(kind)} / ${escapeHtml(key)}: ${candidates} / ${eligible} (${value})</li>`;
+  }).join('');
+  const links = data.records.map((r) =>
+    `<li><a href="https://github.com/${escapeHtml(data.repository)}/pull/${r.pr}">#${r.pr}</a>: ${escapeHtml(r.reason)}, day ${r.days_after_merge}</li>`).join('');
+  return `<section><h2>Post-merge candidate rate</h2>
+    <p>Signals to verify, not confirmed review errors. Cohort starts ${escapeHtml(data.since)}; observation window: ${data.window} days.</p>
+    <p>${data.ineligible} ineligible; ${data.pending} still observing; ${data.incomplete} missing file evidence.</p>
+    <ul>${rows}</ul><ul>${links}</ul></section>`;
+}
+
 /**
  * Every pipeline page: `{ 'pipeline/…': html }`. `model` from buildPipelineModel(), `health` from
  * computeHealth(), `models` from modelUsage(), `console` from consoleContext() (computed when omitted).
  */
 export function buildPipelineSite({ model, health, models, generatedAt = null, console: ctx = consoleContext(model) }) {
   const files = {
-    'pipeline/diagnostics.html': pipelinePage('Diagnostics', `${nav('', model.months)}${diagnosticsBody(ctx, '', { generatedAt })}`, 1),
+    'pipeline/diagnostics.html': pipelinePage('Diagnostics', `${nav('', model.months)}${diagnosticsBody(ctx, '', { generatedAt })}${postMergePanel(model.postMerge)}`, 1),
     'pipeline/levers.html': pipelinePage('Rules and levers', `${nav('', model.months)}${leversBody('')}`, 1),
     'pipeline/flows.html': pipelinePage('Pipelines', `${nav('', model.months)}${waitingPanel(ctx.waiting ?? [], '')}${flowDashboard(model)}${FLOW_SCRIPT}`, 1, pipelineFacets(ctx.journeys)),
     // One stylesheet for the console components of every page (pipeline pages and the home page).

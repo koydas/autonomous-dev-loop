@@ -118,3 +118,7 @@ Things steps 1 to 3 must not do: add a workflow, a token scope, a label or a cal
 - Generation and auto-fix prompts have no eval suite (`docs/evals.md`): their targets read `no-eval-gate`.
 - The statistics are a few days of runs; most WITHHELD verdicts are guardrails (ADR-0038). Only the anomaly share produces a lever, so early on most findings have none.
 - Free-text fields of the public record can hold model-originated text (audit `docs/audits/2026-10-19-cross-cutting-audit.md`, F01, F06): this is why a consumer that is an LLM treats them as data.
+
+### Post-merge candidates
+
+Diagnostics compares the last pre-merge ADL verdict on each PR's exact merged head with subsequent revert, overlapping linked follow-up, and linked bug evidence. A candidate is not a confirmed false approval. The observation does not enter prompts, lessons, eval datasets, or review decisions. See [ADR-0068](adr/0068-observe-post-merge-candidates.md).

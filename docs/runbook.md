@@ -651,3 +651,7 @@ adjustments and non-LLM infrastructure costs are excluded.
 If GitHub is unavailable or rate-limited, the status explains the failure and
 recorded flow cards remain available with merge status unknown. Without
 JavaScript the recorded evidence is still readable. See ADR-0042.
+
+### Post-merge Diagnostics observation
+
+Set the repository variable `ESCAPE_WINDOW_DAYS` to a positive integer to override the 14-day window used by both dashboard publishing workflows. Leave it unset for the default. If Diagnostics reports that observation is unavailable, check the publishing workflow's GitHub API access and listing limits. The dashboard still publishes without this optional observation; no review gate, automatic lesson, or dataset is changed.

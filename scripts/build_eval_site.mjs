@@ -41,6 +41,8 @@ import { loadProtectedPaths } from './lib/protected_paths.mjs';
 import { consoleOverview } from './lib/console_overview.mjs';
 import { pipelineFacets } from './lib/flow_dashboard.mjs';
 import { buildPipelineSite } from './lib/pipeline_site.mjs';
+import { collectPostMerge } from './lib/post_merge_github.mjs';
+import { escapeWindow } from './lib/post_merge_candidates.mjs';
 import { findingsExportJson, statusJson } from './lib/findings_export.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -168,7 +170,7 @@ export async function readPipelineDir(dir, { log = console.log } = {}) {
 
 // Pure: pipeline inputs + the scorecard being deployed → the pipeline/ pages.
 export function assemblePipeline({ pipeline, scorecard, generatedAt = null, log = () => {}, protectedPaths }) {
-  const model = buildPipelineModel({ ...pipeline, log });
+  const model = { ...(pipeline.prebuiltModel ?? buildPipelineModel({ ...pipeline, log })), postMerge: pipeline.postMerge ?? null };
   const ctx = consoleContext(model, { protectedPaths });
   const files = buildPipelineSite({ model, health: computeHealth({ model, scorecard }), models: modelUsage(model.runs, scorecard), generatedAt, console: ctx });
   return { files, model, console: ctx };
@@ -301,6 +303,20 @@ export async function buildEvalSite({ outDir, siteUrl, previousDir, pipelineDir,
     : previousDir ? await readPreviousSiteDir(previousDir) : { scorecard: emptyScorecard(), details: {} };
   const resultsList = await Promise.all(resultFiles.map(async (f) => JSON.parse(await fs.readFile(f, 'utf8'))));
   const pipeline = pipelineDir ? await readPipelineDir(pipelineDir, { log }) : null;
+  if (pipeline && process.env.POST_MERGE_DEFAULT_BRANCH) {
+    const windowDays = escapeWindow(process.env.ESCAPE_WINDOW_DAYS || undefined);
+    pipeline.prebuiltModel = buildPipelineModel({ ...pipeline, log });
+    try {
+      pipeline.postMerge = await collectPostMerge({
+        repository: process.env.GITHUB_REPOSITORY, branch: process.env.POST_MERGE_DEFAULT_BRANCH,
+        runs: pipeline.prebuiltModel.runs,
+        now: generatedAt ?? new Date().toISOString(), windowDays,
+      });
+    } catch {
+      log('Post-merge observation unavailable; diagnostics will not publish a candidate rate.');
+      pipeline.postMerge = { unavailable: true };
+    }
+  }
   const datasets = rebaseline ? await loadSuiteDatasets(resultsList, datasetRoot) : {};
   // The repository's own denylist tells "waiting on you" which auto-fix targets were modifiable (ADR-0044); the hard floor alone otherwise.
   let protectedPaths;
