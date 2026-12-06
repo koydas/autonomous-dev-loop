@@ -11,6 +11,8 @@ Setup: `docs/code-generation.md` · Failure triage: `docs/runbook.md` · Tests: 
 
 Procedures live in `.claude/skills/` and load on demand from their `description`: `edit-guardrails`, `test-protocol`, `changelog-gate`, `observability-contract`, `pr-review-workflow`, `new-adr`. Read the matching skill before the task it names (editing `scripts/` or `prompts/`, adding an ADR, answering review threads, …).
 
+The `new-adr` procedure is vendored from [ai-dev-tools skill-kit](https://github.com/koydas/ai-dev-tools/tree/main/skill-kit/new-adr) (canonical SHA-256: `2f4d27fa15a10227afbbef20d1b54f369f20d30882e566e6706c179928a37194`). Repository-specific requirements remain in `.claude/skills/new-adr/references/repo-policy.md`. Update the shared file via a reviewed PR; do not overwrite the local policy. From the matching toolbox checkout, run `node scripts/check-skill-kit.mjs /path/to/autonomous-dev-loop` to verify drift.
+
 ## Before pushing
 
 Commands and the CI-gate checklist are in `AGENTS.md` → **Local Checks** (shared with Codex). On top of that, Claude Code has:
