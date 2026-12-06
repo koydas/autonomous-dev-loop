@@ -43,6 +43,12 @@ Prompts are advice; an LLM can ignore them. So the loop separates what it *asks*
 
 The second table is what these static checks cannot catch. A type-check pass for read-only property writes is deferred in [ADR-0019](docs/adr/0019-static-verification-backstop.md#deferred-type-check-pass).
 
+## Portable repository instructions
+
+Interactive contributors share the [LLM-agnostic documentation policy](https://github.com/koydas/ai-dev-tools/blob/main/docs/documentation-sync.md) in [`AGENTS.md`](AGENTS.md): assess documentation impact, update affected docs with the change, and report the outcome. The `new-adr` skill is a portability pilot with identical [Claude Code](.claude/skills/new-adr/SKILL.md) and [Codex/Qwen Code](.agents/skills/new-adr/SKILL.md) copies, including repository-specific policy. Other hosts can load these Markdown instructions explicitly.
+
+This is portability of instructions, not universal runtime support: the headless pipeline uses its own prompts, protected paths, provider integrations and deterministic gates; it does not read `AGENTS.md` at runtime. Cross-model behavior of the portable skill is not yet benchmarked. [Compatibility and drift checks](https://github.com/koydas/ai-dev-tools/blob/main/docs/portability.md).
+
 ## How it works
 
 ```mermaid
