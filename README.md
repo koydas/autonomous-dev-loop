@@ -51,6 +51,8 @@ This is portability of instructions, not universal runtime support: the headless
 
 ## How it works
 
+[From intent to acceptance](docs/intent-to-acceptance.md) walks through a proposed team workflow, from a store manager’s request to the evidence they use to accept the result.
+
 ```mermaid
 graph LR
     A[Issue created] --> B[Validator]
