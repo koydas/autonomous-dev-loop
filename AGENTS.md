@@ -160,6 +160,8 @@ For any change to workflow behavior (for example files under `.github/workflows/
 
 ## Portable skill discovery
 
+For assisted issue drafting, use `.agents/skills/draft-ticket/SKILL.md` or `.claude/skills/draft-ticket/SKILL.md`. Keep the two copies identical. Drafting does not submit the issue.
+
 The `new-adr` pilot is available from `.agents/skills/new-adr/SKILL.md` (Codex, Qwen Code) and `.claude/skills/new-adr/SKILL.md` (Claude Code). Keep both copies and their repository-policy references identical. If the harness does not discover skills, read the relevant skill explicitly before the task; the other existing procedures are under `.claude/skills/`. No provider API is needed to read these instructions.
 
 <!-- ai-dev-tools:documentation-sync:v1 -->

@@ -2,9 +2,15 @@
 
 **Humans decide what is worth doing and whether the result works for them.** Agents help write the ticket, check it, produce the work and review it. The ticket stays with the work through acceptance.
 
-This is a proposed way to run a team. The [current GitHub Actions workflow](code-generation.md) covers issue validation, PR generation, review and bounded fixes. Today, `ready-for-dev` triggers generation automatically and a human merges the PR. Assisted intake, a separate start decision and the acceptance summary below are practices a team can add.
+This is a proposed way to run a team. The [current GitHub Actions workflow](code-generation.md) covers issue validation, PR generation, review and bounded fixes. Today, `ready-for-dev` triggers generation automatically and a human merges the PR. The interactive drafting skill runs before submission. A separate start decision and the acceptance summary below are proposed team practices.
 
 ## Start with a conversation
+
+Try [draft-ticket](../.agents/skills/draft-ticket/SKILL.md) in Codex or Qwen Code, or use the [Claude Code copy](../.claude/skills/draft-ticket/SKILL.md). Example prompt for Codex:
+
+> $draft-ticket Help me import a new catalog while registers stay open.
+
+The skill keeps the draft in chat. Submit it for independent validation only when generation may start.
 
 A store manager asks, “Can I import a new catalog while the registers are open?”
 
