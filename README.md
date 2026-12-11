@@ -18,7 +18,7 @@ Label an issue → an LLM writes the PR → a second LLM reviews it against real
 | **Tested** | 2,400+ tests on the built-in `node:test` runner, zero test dependencies, smoke tests wired to the real prompts and config |
 | **Measured** | [Offline evals](#evals) run each LLM stage against a labelled dataset: verdict accuracy, per-class precision/recall/F1, error rate, consistency across repeats, latency, tokens — gated by thresholds, latest results on the [eval dashboard](https://koydas.github.io/autonomous-dev-loop/) ([ADR-0027](docs/adr/0027-offline-eval-harness.md)) |
 | **External security scan** | Skills Directory lists the [`test-protocol` skill](https://www.skillsdirectory.com/skills/koydas-test-protocol) with a Grade A for its `SKILL.md` (automated static scan, not a repository-wide audit). |
-| **Decided in writing** | [59 ADRs](docs/adr/README.md), each with context, rejected alternatives and trade-offs |
+| **Decided in writing** | [68 ADRs](docs/adr/README.md), each with context, rejected alternatives and trade-offs |
 
 ## Bounded autonomy, not "fully autonomous"
 
