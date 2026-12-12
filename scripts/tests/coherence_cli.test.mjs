@@ -7,6 +7,15 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
+import {assertFresh} from '../lib/coherence_github.mjs';
+import {verify} from '../lib/coherence_scan.mjs';
+
+test('reject foreign owners before GitHub access and changed rules before publication', () => {
+  assert.throws(() => assertFresh({inputs:{revisions:[{slug:'other/project'}]}}), /Default branch moved/);
+  const report = {inputs:{declarations_digest:'first'}, findings:[], consistent:[]};
+  assert.throws(() => verify(report, {...report, inputs:{declarations_digest:'second'}}, {}), /unconfirmed/);
+});
+
 const script = fileURLToPath(new URL('../coherence.mjs', import.meta.url));
 const key = '28c4d58c699b81ac';
 const finding = {fingerprint: key, policy_id: 'P6', relationship_id: 'R5.adl', subject: 'adopter_table',
