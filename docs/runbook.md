@@ -1,5 +1,12 @@
 # Operator Runbook — Failure Triage
 
+## Repo Orchestrator handoff
+
+Run `node scripts/coherence.mjs ../repo-orchestrator FINGERPRINT` to preview fresh evidence.
+Only use `--draft` for verified documentation repairs or `--ticket` for triage after checking permissions.
+Review the [operator guide](coherence.md) before writing. A failed verification can leave a branch.
+Never merge on the strength of a preview alone.
+
 ## Reading the dashboard
 
 The site follows **Overview → Diagnostics → Pipelines → Investigation** (ADR-0043); **Metrics** keeps the detailed tables.
