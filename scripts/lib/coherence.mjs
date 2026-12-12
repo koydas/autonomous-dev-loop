@@ -38,3 +38,16 @@ export function generate(f, text) {
   lines[lines.indexOf(row)] = replacement;
   return lines.join('\n');
 }
+
+// Keep the website mirror in the same commit, rejecting ambiguous or unrelated edits.
+export function mirror(f, source) {
+  if (target(f) !== 'profile') throw Error('Wrong target');
+  const blocks = source.split("id: 'autonomous-dev-loop',");
+  if (blocks.length !== 2) throw Error('Ambiguous project');
+  const section = blocks[1].split('\n  },')[0];
+  const counts = section.match(/'\d+ ADRs'/g);
+  const old = "'" + f.comparison.left + " ADRs'";
+  const next = "'" + f.comparison.right + " ADRs'";
+  if (counts?.length !== 1 || ![old, next].includes(counts[0])) throw Error('Unexpected mirror count');
+  return blocks[0] + "id: 'autonomous-dev-loop'," + blocks[1].replace(counts[0], next);
+}
