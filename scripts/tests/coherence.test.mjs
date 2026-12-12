@@ -31,3 +31,12 @@ test('disappearance is not proof, and regressions block drafts', () => {
   assert.throws(() => verify(report, {...report, consistent: []}, adr));
   assert.throws(() => verify(report, {...report, findings: [{fingerprint: 'new'}]}, adr));
 });
+
+import {mirror} from '../lib/coherence.mjs';
+test('website mirror refuses unrelated counts and preserves other project rows', () => {
+  const site = "id: 'autonomous-dev-loop', highlights: ['59 ADRs']\n  },\n'59 ADRs'";
+  assert.equal(mirror(adr, site), site.replace('59', '68'));
+  assert.throws(() => mirror(adr, site + site));
+  assert.throws(() => mirror(adr, site.replace('59', '62')));
+  assert.throws(() => mirror(skills, site));
+});
