@@ -1,5 +1,5 @@
 // Manual ADL handoff. Default is read-only. Never merge or grant a generation label.
-import {target, generate} from './lib/coherence.mjs';
+import {target, generate, mirror} from './lib/coherence.mjs';
 import {api, assertFresh, propose} from './lib/coherence_github.mjs';
 import {scan, verify} from './lib/coherence_scan.mjs';
 
@@ -38,9 +38,16 @@ if (!id) {
   const sha = before.inputs.revisions.find(r => r.repo === id).sha;
   const file = api(repo, 'contents/' + path + '?ref=' + sha);
   const content = generate(f, Buffer.from(file.content, 'base64').toString('utf8'));
-  if (mode === '--preview') console.log(repo, path, content.split('\n').find(l => l.startsWith('| ') && l.includes('autonomous-dev-loop')));
+  const files = [{path, content}];
+  if (id === 'profile') {
+    const site = 'site/src/data/projects.ts';
+    const original = Buffer.from(api(repo, 'contents/' + site + '?ref=' + sha).content, 'base64').toString('utf8');
+    const updated = mirror(f, original);
+    if (updated !== original) files.push({path: site, content: updated});
+  }
+  if (mode === '--preview') console.log(files.map(x => x.path), repo, path, content.split('\n').find(l => l.startsWith('| ') && l.includes('autonomous-dev-loop')));
   else {
-    const commit = propose(repo, sha, path, content, branch, title);
+    const commit = propose(repo, sha, files, branch, title);
     const pins = before.inputs.revisions.flatMap(r => ['--pin', r.repo + '=' + (r.repo === id ? commit : r.sha)]);
     const after = scan(root, pins);
     verify(before, after, f);
