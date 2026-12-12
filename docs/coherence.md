@@ -11,7 +11,7 @@ target repository permissions for gh. Never use an untrusted checkout.
 The last argument is the dashboard fingerprint. Preview runs a fresh scan and prints
 the proposed row or issue text. A resolved finding stops the command. No schedule is installed.
 
-* Append --draft to propose a single ADL ADR count change in koydas/koydas or a skill list
+* Append --draft to propose a single ADL ADR count change in koydas/koydas (README and site highlights together) or a skill list
   change in ai-dev-tools. Requires contents and PR write access. A separate branch is created,
   then scanned against the original pins. Only a consistent subject with no new findings and
   unchanged default branches can advance to a draft. Review the diff and merge manually.
