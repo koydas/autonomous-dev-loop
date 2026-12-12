@@ -14,9 +14,9 @@ export function assertFresh(report) {
   }
 }
 
-export function propose(repo, sha, path, content, branch, title) {
+export function propose(repo, sha, files, branch, title) {
   const base = api(repo, 'git/commits/' + sha);
-  const tree = api(repo, 'git/trees', {base_tree: base.tree.sha, tree: [{path, mode: '100644', type: 'blob', content}]});
+  const tree = api(repo, 'git/trees', {base_tree: base.tree.sha, tree: files.map(file => ({...file, mode: '100644', type: 'blob'}))});
   const commit = api(repo, 'git/commits', {tree: tree.sha, parents: [sha], message: title});
   api(repo, 'git/refs', {ref: 'refs/heads/' + branch, sha: commit.sha});
   return commit.sha;
