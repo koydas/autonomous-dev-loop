@@ -3,6 +3,9 @@
   "gates": [
     {"module": "scripts/lib/post_merge_candidates.mjs", "test": "post_merge_candidates.test.mjs"},
     {"module": "scripts/lib/post_merge_github.mjs", "test": "post_merge_candidates.test.mjs"},
+    "scripts/lib/coherence.mjs",
+    {"module": "scripts/lib/coherence_scan.mjs", "test": "coherence_cli.test.mjs"},
+    {"module": "scripts/lib/coherence_github.mjs", "test": "coherence_cli.test.mjs"},
     "scripts/lib/checkpoint.mjs",
     "scripts/lib/config.mjs",
     "scripts/lib/llm_client.mjs",
