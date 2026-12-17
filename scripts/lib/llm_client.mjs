@@ -1,6 +1,7 @@
 import { callGroq } from './groq_client.mjs';
 import { callAnthropic } from './anthropic_client.mjs';
-import { PROVIDERS, detectProvider, detectFallbackProvider, loadProviderConfig } from './config.mjs';
+import { callLocal } from './local_client.mjs';
+import { PROVIDERS, LOCAL_PROVIDER, detectProvider, detectFallbackProvider, loadProviderConfig } from './config.mjs';
 import { classifyError } from './error_taxonomy.mjs';
 import { log, withSpan } from './observability.mjs';
 import { estimateTokens } from './metrics.mjs';
@@ -9,6 +10,7 @@ import { assertInputBudget } from './token_budget.mjs';
 const PROVIDER_CALLS = {
   anthropic: callAnthropic,
   groq: callGroq,
+  local: callLocal,
 };
 
 // A non-transient 4xx other than 401/403 (unknown model, unsupported parameter) is a misconfiguration
@@ -38,7 +40,8 @@ async function callProviders(args, span) {
   const stage = args.stage ?? 'generation';
   // Per stage: AI_PROVIDER_<STAGE> over AI_PROVIDER (ADR-0032 amendment).
   const primary = detectProvider(stage);
-  const fallback = PROVIDERS.find(p => p !== primary);
+  // ADR-0066: a local primary has no fallback (a cloud answer would be published as the local model's).
+  const fallback = primary === LOCAL_PROVIDER ? null : PROVIDERS.find(p => p !== primary);
 
   const errors = [];
   // Per-provider outcome on the thrown error (err.providerErrors), for callers that must tell an exhausted
@@ -120,6 +123,11 @@ async function callProviders(args, span) {
     answeredBy(primary, args.model ?? null, false, text);
     args.onAnswer?.({ provider: primary, model: args.model ?? null });
     return text;
+  }
+
+  if (fallback === null) {
+    log({ stage, event: 'llm_fallback_disabled', level: 'warn', meta: { from: primary, error_type: providerCode ?? errorType, status: status ?? null, error: errors[0] } });
+    throw fail();
   }
 
   if (args.fallback === false) {

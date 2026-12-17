@@ -58,6 +58,7 @@ export async function runAutofixModelPhase({ input, root, llm, config, prompts }
     maxOutputBudget: config.maxTokens ?? 4096,
     maxInputTokens: config.maxInputTokens ?? null,
     ...ratios,
+    ...(config.contextWindow != null && { localContextWindow: config.contextWindow }),
   });
   const context = await buildAutofixContext({ root, userPromptTemplate, feedbackParts, rawDiff: input.diff, budgets });
 
