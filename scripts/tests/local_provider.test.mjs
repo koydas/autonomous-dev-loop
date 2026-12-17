@@ -85,3 +85,15 @@ test('fitAutofixBudget: a local model is budgeted on the configured window, not 
   assert.equal(fitAutofixBudget({ ...args, provider: 'local' }).contextWindow, 32768);
   assert.equal(fitAutofixBudget({ ...args, provider: 'groq' }).contextWindow, 131072);
 });
+
+test('callLLM: a local answer cut by max_tokens fails once, names the key, and never falls back or re-sends the same request', async () => {
+  setEnv({ AI_PROVIDER: 'local', LOCAL_API_URL: URL_, LOCAL_MODEL: 'gpt-oss:20b', GROQ_API_KEY: 'g', ANTHROPIC_API_KEY: 'a' });
+  const urls = [];
+  globalThis.fetch = async (u) => { urls.push(u); return new Response(JSON.stringify({ choices: [{ message: { content: '' }, finish_reason: 'length' }] }), { status: 200 }); };
+  await assert.rejects(
+    () => callLLM({ stage: 'review', prompt: 'p', systemPrompt: 's', model: 'gpt-oss:20b', apiUrl: URL_, maxTokens: 64 }),
+    (err) => /All providers failed: local: .*finish_reason: length.*max_tokens: 64.*local_review_max_tokens/.test(err.message)
+      && err.providerErrors.length === 1 && err.providerErrors[0].provider === 'local',
+  );
+  assert.deepEqual(urls, [URL_]);
+});

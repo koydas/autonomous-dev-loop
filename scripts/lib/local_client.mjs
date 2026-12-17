@@ -5,7 +5,9 @@ import { groqUsage } from './groq_client.mjs';
 // ADR-0066: an opt-in provider for a local OpenAI-compatible server (Ollama, mlx-lm, llama.cpp, LM Studio).
 // The default path never reaches it: AI_PROVIDER(_<STAGE>)=local and LOCAL_API_URL must both be set, and it is never
 // a fallback nor falls back (llm_client.mjs). Unlike the Groq client there is no TPM window to wait out, and a
-// `seed` can be pinned (LOCAL_SEED), so a run is reproducible on a runtime that honours it.
+// `seed` can be pinned (LOCAL_SEED), but that is a request, not a guarantee: measured with gpt-oss:20b at T>0, the same
+// prompt and seed gave 3 distinct answers in 3 runs (koydas/harness-bench#8). Only a runtime that honours it, checked
+// per model, makes a run reproducible.
 
 // A model being loaded answers 503 on some servers; a connection refused means the server is not up yet.
 const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
@@ -27,6 +29,7 @@ export async function callLocal({
   responseFormat = { type: 'json_object' },
   reasoningEffort,
   seed = localSeed(),
+  stage,
   onUsage,
 }) {
   if (!apiUrl) throw new Error('local provider: no API URL (set LOCAL_API_URL)');
@@ -79,6 +82,16 @@ export async function callLocal({
   if (usage) onUsage?.(usage);
 
   const content = raw?.choices?.[0]?.message?.content;
+  // A reasoning model spends max_tokens on its reasoning first: the answer can be cut before a single visible token
+  // (gpt-oss:20b, reasoning_effort low: all empty at 64, some at 512, none at 2048; koydas/harness-bench#8). Raising
+  // the cap is the fix; sending the same request again would end the same way, so it is never retried.
+  const emptyContent = typeof content !== 'string' || content.trim() === '';
+  if (emptyContent && raw?.choices?.[0]?.finish_reason === 'length') {
+    const err = new Error(`Local API response truncated (finish_reason: length, max_tokens: ${maxTokens ?? 'server default'}): reasoning used the whole budget before any answer; raise local_${stage ?? '<stage>'}_max_tokens or lower the reasoning effort`);
+    err.retryable = false;
+    err.finishReason = 'length';
+    throw err;
+  }
   if (typeof content !== 'string' || content.trim() === '') {
     throw new Error('Unexpected local API response format: expected non-empty string at choices[0].message.content');
   }

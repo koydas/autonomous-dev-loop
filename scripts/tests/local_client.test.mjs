@@ -66,3 +66,36 @@ test('callLocal refuses an empty answer and a missing URL', async () => {
   await assert.rejects(() => callLocal(BASE), /expected non-empty string/);
   await assert.rejects(() => callLocal({ ...BASE, apiUrl: undefined }), /LOCAL_API_URL/);
 });
+
+const lengthEmpty = (content = '') => new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason: 'length' }] }), { status: 200 });
+
+test('callLocal: empty content with finish_reason "length" names max_tokens, its value and the key to raise', async () => {
+  globalThis.fetch = async () => lengthEmpty();
+  await assert.rejects(() => callLocal({ ...BASE, stage: 'review', maxTokens: 512 }), (err) => {
+    assert.match(err.message, /finish_reason: length/);
+    assert.match(err.message, /max_tokens: 512/);
+    assert.match(err.message, /local_review_max_tokens/);
+    assert.doesNotMatch(err.message, /Unexpected local API response format/);
+    assert.equal(err.retryable, false);
+    return true;
+  });
+});
+
+test('callLocal: a length cut without a stage or a max_tokens still says so, and is not retried', async () => {
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return lengthEmpty('  '); };
+  await assert.rejects(() => callLocal(BASE), /finish_reason: length.*max_tokens: server default.*local_<stage>_max_tokens/);
+  assert.equal(calls, 1);
+});
+
+test('callLocal: an empty answer that was not cut by length keeps the generic format error', async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: '' }, finish_reason: 'stop' }] }), { status: 200 });
+  await assert.rejects(() => callLocal({ ...BASE, stage: 'review', maxTokens: 512 }), /Unexpected local API response format/);
+});
+
+test('callLocal: usage of a length-cut answer is still reported (it was billed)', async () => {
+  let usage;
+  globalThis.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: '' }, finish_reason: 'length' }], usage: { prompt_tokens: 9, completion_tokens: 64 } }), { status: 200 });
+  await assert.rejects(() => callLocal({ ...BASE, maxTokens: 64, onUsage: (u) => { usage = u; } }), /finish_reason: length/);
+  assert.equal(usage.output, 64);
+});
